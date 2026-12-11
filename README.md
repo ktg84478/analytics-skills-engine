@@ -104,3 +104,7 @@ adk web .
 ## MCP transport
 
 Deploy the same execution engine as a private Streamable HTTP MCP service using `SERVICE_MODE=mcp ./deploy.sh`. See [MCP deployment and ChatGPT integration](docs/MCP.md) for tool discovery, security boundaries and remaining OAuth gateway work.
+
+## Analytical storytelling
+
+Every run returns an additive `interpretation_context` evidence pack with seven narrative sections, evidence paths, derived reach efficiency (when spend is enabled), conditional actions, limitations, skipped skills and cross-skill scope checks. The [storytelling contract](skills/STORYTELLING.md) guides Vertex/ADK and other MCP clients. The agent generates the narrative; the REST/MCP engine itself does not invoke an LLM. Publish a refreshed remote registry if configured so clients receive the latest per-skill instructions.

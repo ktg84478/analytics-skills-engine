@@ -3,6 +3,7 @@ from .models import RunRequest
 from .source import load_gcs, SourceError
 from .analytics import HANDLERS, SkillError
 from .registry import catalog
+from .interpretation import build_context
 import logging, json
 import pandas as pd
 
@@ -54,7 +55,7 @@ def execute(req, df, provenance):
             results[name]={'status':'ok','version':meta['version'],'metrics':metrics}
         except (SkillError,ValueError,TypeError,OverflowError) as e:
             results[name]={'status':'invalid_input','reason':str(e)[:300]}
-    return {'gcs_path':req.gcs_path,'campaign_id':req.campaign_id,'source':provenance,'scoped_rows':len(canonical),'results':results}
+    return {'gcs_path':req.gcs_path,'campaign_id':req.campaign_id,'source':provenance,'scoped_rows':len(canonical),'results':results, 'interpretation_context':build_context(results,scoped_rows=len(canonical),campaign_id=req.campaign_id,columns=req.columns,parameters=req.parameters)}
 
 @app.post('/v1/run',operation_id='run_analytics')
 def run(req:RunRequest):

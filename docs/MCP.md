@@ -20,3 +20,7 @@ Cloud Run IAM authentication is appropriate for GCP workloads, but is not itself
 ## Validation
 
 Run `python -m pytest -q`. The transport smoke test requires `pip install -r requirements-mcp.txt` and `pytest`; it checks MCP discovery and a tool invocation with mocked data. No live Cloud Run deployment, OAuth handshake, Vertex call or GCS IAM verification was performed in the authoring environment. Do not consider this production multi-tenant ready.
+
+## Narrative synthesis
+
+Discover the skill instructions before execution. `execute_skill` and `analyze_dataset` include `interpretation_context` in their response. Use its seven-section contract, evidence paths and scope checks plus the returned metrics to synthesize a business narrative in the client. The MCP server does not make a Vertex model call. If no skills succeed, report blockers rather than recommendations.

@@ -15,3 +15,7 @@ Optional parameters: rows_are_impressions (default false; true only when each ro
 
 ## Interpretation
 Report Shapley reach, share of deduplicated reach, exclusive/shared reach, audience redundancy, multichannel distribution, and optional observed frequency or cost efficiency. Shapley credits can be fractional; shares are fractions. Total allocated reach must reconcile to the household union. Do not label these numbers causal lift, predicted reach, or marginal returns on future budget. See the reach skill for directional pairwise incremental reach and Jaccard. Frequency indicates exposure concentration, not a proven saturation threshold.
+
+## Analytical storytelling
+
+Use seven sections: executive summary, key findings, business implications, recommendations, supporting evidence, limitations, and follow-up analysis. Reference exact returned metrics and their scope; never invent missing inputs or treat skipped results as zero. Lead with total deduplicated reach and reconciliation to allocated reach. Compare Shapley share, exclusive/shared reach and redundancy by channel. If spend was explicitly enabled and total spend is positive, compare reach share to spend share; the efficiency index is share of reach divided by share of spend, not marginal ROI. Frequency is observed exposure concentration, not saturation proof. Recommend investigating complementary inventory or testing allocation changes; do not prescribe an optimal budget. Follow up with directional reach and pacing only after scope alignment.
