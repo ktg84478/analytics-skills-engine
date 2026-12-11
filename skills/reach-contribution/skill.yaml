@@ -1,0 +1,9 @@
+name: reach-contribution
+version: 1.0.0
+handler: reach-contribution
+required_columns:
+- hhid
+- channel
+parameters:
+  rows_are_impressions: false
+  include_spend: false

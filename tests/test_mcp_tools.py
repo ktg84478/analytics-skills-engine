@@ -7,6 +7,9 @@ from engine.source import SourceError
 def test_discovery():
     assert len(mcp_tools.discover_skills()['skills']) == 6
     assert mcp_tools.get_skill('reach')['name'] == 'reach'
+    assert mcp_tools.get_skill('reach-contribution')['name'] == 'reach-contribution'
+    with pytest.raises(ValueError, match='Unknown skill'):
+        mcp_tools.get_skill('incrementality')
     with pytest.raises(ValueError, match='Unknown skill'):
         mcp_tools.get_skill('bad')
 
@@ -22,6 +25,9 @@ def test_inspect_and_run(monkeypatch):
     assert '001' not in str(profile)
     assert mcp_tools.execute_skill(path, 'reach')['results']['reach']['metrics']['total_reach'] == 2
     assert mcp_tools.analyze_dataset(path)['results']['pacing']['status'] == 'skipped'
+    assert mcp_tools.execute_skill(path, 'reach-contribution')['results']['reach-contribution']['metrics']['allocated_reach'] == 2
+    with pytest.raises(ValueError, match='Unknown skill'):
+        mcp_tools.execute_skill(path, 'incrementality')
 
 
 def test_invalid_path(monkeypatch):

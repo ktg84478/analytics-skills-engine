@@ -1,7 +1,8 @@
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
-from engine.analytics import reach,pacing,attribution,forecast,incrementality,anomaly,SkillError
+from engine.analytics import reach,pacing,attribution,forecast,reach_contribution,anomaly,SkillError
+from archive.causal_incrementality import incrementality
 from engine.models import RunRequest
 from engine.service import execute,app
 from engine.source import parse_uri,load_gcs,SourceError
@@ -32,6 +33,64 @@ def test_incrementality():
     d=pd.DataFrame({'unit_id':range(60),'group':['treatment']*30+['control']*30,'outcome':[2]*30+[1]*30})
     r=incrementality(d,{}); assert r['absolute_difference']==1 and not r['randomization_confirmed']
     with pytest.raises(SkillError): incrementality(pd.concat([d,d]),{})
+
+def test_reach_contribution_exact():
+    d=pd.DataFrame({'hhid':['1','1','1','1','2','2','3','4',None,' '],
+                    'channel':['A','A','B','C','A','B','C','A','A','B']})
+    r=reach_contribution(d,{})
+    by={x['channel']:x for x in r['channels']}
+    assert r['total_reach']==4 and r['allocated_reach']==pytest.approx(4)
+    assert r['excluded_rows']==2
+    assert by['A']['shapley_reach']==pytest.approx(1+1/2+1/3)
+    assert by['B']['shapley_reach']==pytest.approx(1/2+1/3)
+    assert by['C']['shapley_reach']==pytest.approx(1+1/3)
+    assert sum(x['shapley_share'] for x in by.values())==pytest.approx(1)
+    assert by['A']['exclusive_reach']==1 and by['A']['shared_reach']==2
+    assert r['channel_count_distribution']=={'1':2,'2':1,'3':1}
+    assert reach_contribution(d.sample(frac=1,random_state=3),{})['channels']==r['channels']
+
+def test_reach_contribution_optional_metrics():
+    d=pd.DataFrame({'hhid':['1','1','1','2',None], 'channel':['A','A','B','B','C'], 'spend':[10,10,20,0,5]})
+    r=reach_contribution(d,{'rows_are_impressions':True,'include_spend':True})
+    by={x['channel']:x for x in r['channels']}
+    assert r['known_household_impressions']==4 and r['average_frequency']==2
+    assert r['frequency_distribution']=={'1':1,'2':0,'3':1,'4':0,'5+':0}
+    assert r['total_spend']==45 and r['spend_on_excluded_rows']==5
+    assert by['A']['shapley_households_per_1000_spend']==25
+    assert by['C']['shapley_reach']==0 and by['C']['spend_per_shapley_household'] is None
+    assert 'average_frequency' not in reach_contribution(d,{})
+    with pytest.raises(SkillError): reach_contribution(d.drop(columns='spend'),{'include_spend':True})
+    with pytest.raises(SkillError): reach_contribution(d,{'rows_are_impressions':'true'})
+
+def test_reach_contribution_registry_and_api(monkeypatch):
+    from engine.registry import bundled_catalog,validate_registry
+    from engine.analytics import HANDLERS
+    d=pd.DataFrame({'hhid':['1','1','2'],'channel':['A','B','B']})
+    monkeypatch.setattr('engine.service.load_gcs',lambda _: (d,{}))
+    client=TestClient(app)
+    catalog=bundled_catalog()
+    assert 'reach-contribution' in catalog and 'incrementality' not in catalog and 'incrementality' not in HANDLERS
+    assert client.get('/v1/skills/incrementality').status_code==404
+    assert client.post('/v1/run',json={'gcs_path':'gs://test/data/a.csv','skill':'incrementality'}).status_code==422
+    r=client.post('/v1/run',json={'gcs_path':'gs://test/data/a.csv'}).json()['results']
+    assert r['reach-contribution']['metrics']['allocated_reach']==pytest.approx(2)
+    assert 'incrementality' not in r
+    old=dict(catalog); old['incrementality']=old.pop('reach-contribution')
+    with pytest.raises(ValueError): validate_registry(old,catalog)
+
+def test_shapley_matches_permutation_definition():
+    from itertools import permutations
+    d=pd.DataFrame({'hhid':['1','1','1','2','2','3','4'],'channel':['A','B','C','A','C','B','C']})
+    groups={k:set(g.hhid) for k,g in d.groupby('channel')}
+    orderings=list(permutations(groups))
+    expected={k:0.0 for k in groups}
+    for order in orderings:
+        seen=set()
+        for k in order:
+            expected[k]+=len(groups[k]-seen)/len(orderings)
+            seen|=groups[k]
+    r=reach_contribution(d,{})
+    for x in r['channels']: assert x['shapley_reach']==pytest.approx(expected[x['channel']])
 
 def test_anomaly():
     d=pd.DataFrame({'date':pd.date_range('2026-01-01',periods=30),'value':[10]*29+[100]})

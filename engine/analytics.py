@@ -80,13 +80,61 @@ def forecast(df,p):
     predicted=[float(s.iloc[-lag+i%lag]) for i in range(horizon)]
     return {'model':'seasonal_naive_7' if lag==7 else 'last_value','holdout_mae':{'seasonal_naive_7':mae7,'last_value':mae1},'holdout_days':14,'forecast':[{'date':(s.index[-1]+pd.Timedelta(days=i+1)).date().isoformat(),'value':v} for i,v in enumerate(predicted)],'assumption':'One-step backtest used for model selection; multi-step uncertainty not estimated.'}
 
-def incrementality(df,p):
-    d=df[['unit_id','group','outcome']].copy(); require(d.notna().all().all(),'Missing experiment values.')
-    require(not d.unit_id.duplicated().any(),'Require one outcome per randomized unit.')
-    d['outcome']=number(d.outcome,'outcome',False); require(set(d.group)=={'treatment','control'},'Groups must be treatment and control.')
-    t=d.loc[d.group=='treatment','outcome']; c=d.loc[d.group=='control','outcome']; require(min(len(t),len(c))>=30,'Require at least 30 units per arm for this approximate interval.')
-    effect=float(t.mean()-c.mean()); se=math.sqrt(float(t.var()/len(t)+c.var()/len(c)))
-    return {'treatment_n':len(t),'control_n':len(c),'treatment_mean':float(t.mean()),'control_mean':float(c.mean()),'absolute_difference':effect,'relative_difference':ratio(effect,float(c.mean())),'approximate_95pct_ci':[effect-1.96*se,effect+1.96*se],'randomization_confirmed':p.get('randomized') is True,'interpretation':'Causal interpretation requires verified random assignment, independent units, and no interference. Otherwise descriptive difference only.'}
+def reach_contribution(df,p):
+    """Exact Shapley allocation of the observed household coverage game."""
+    for flag in ('rows_are_impressions','include_spend'):
+        require(type(p.get(flag,False)) is bool,f'{flag} must be boolean.')
+    h=df.hhid.astype('string'); c=df.channel.astype('string')
+    valid_channel=c.notna() & c.str.strip().ne('').fillna(False)
+    valid=h.notna() & h.str.strip().ne('').fillna(False) & valid_channel
+    exposures=pd.DataFrame({'hhid':h[valid],'channel':c[valid]})
+    pairs=exposures.drop_duplicates()
+    require(not pairs.empty,'No valid household/channel exposures.')
+    degree=pairs.groupby('hhid').size()
+    pairs=pairs.assign(credit=1.0/pairs.hhid.map(degree))
+    total=len(degree)
+    channels=[]
+    spend=None
+    names=sorted(pairs.channel.unique())
+    if p.get('include_spend',False):
+        require('spend' in df.columns,'include_spend requires an additive spend column.')
+        require(valid_channel.all(),'Spend efficiency requires a channel on every row.')
+        spend=number(df.spend,'spend').groupby(c).sum()
+        names=sorted(spend.index)
+    require(len(names)<=50,'Require at most 50 channels.')
+    for name in names:
+        subset=pairs[pairs.channel==name]
+        unique=len(subset)
+        exclusive=int((subset.hhid.map(degree)==1).sum())
+        shapley=float(subset.credit.sum())
+        item={'channel':str(name),'unique_reach':unique,'exclusive_reach':exclusive,
+              'shared_reach':unique-exclusive,'redundancy_fraction':ratio(unique-exclusive,unique),
+              'shapley_reach':shapley,'shapley_share':ratio(shapley,total)}
+        if spend is not None:
+            cost=float(spend[name])
+            item.update(spend=cost,shapley_households_per_1000_spend=ratio(shapley*1000,cost),
+                        spend_per_shapley_household=ratio(cost,shapley))
+        if p.get('rows_are_impressions',False):
+            freq=exposures.loc[exposures.channel==name].groupby('hhid').size()
+            item.update(known_household_impressions=int(freq.sum()),average_frequency=ratio(int(freq.sum()),unique))
+        channels.append(item)
+    allocated=math.fsum(x['shapley_reach'] for x in channels)
+    require(math.isclose(allocated,total,rel_tol=1e-12,abs_tol=1e-8),'Shapley reconciliation failed.')
+    result={'total_reach':total,'allocated_reach':allocated,'channels':channels,
+            'multi_channel_households':int((degree>1).sum()),
+            'multi_channel_fraction':ratio(int((degree>1).sum()),total),
+            'channel_count_distribution':{str(k):int(v) for k,v in degree.value_counts().sort_index().items()},
+            'known_household_rows':len(exposures),'excluded_rows':len(df)-len(exposures),
+            'interpretation':'Exact allocation of observed deduplicated reach, not causal lift or marginal return from new spend.'}
+    if spend is not None:
+        result['total_spend']=float(spend.sum())
+        result['spend_on_excluded_rows']=float(number(df.spend,'spend')[~valid].sum())
+    if p.get('rows_are_impressions',False):
+        freq=exposures.groupby('hhid').size()
+        result['known_household_impressions']=int(freq.sum())
+        result['average_frequency']=ratio(int(freq.sum()),total)
+        result['frequency_distribution']={**{str(k):int((freq==k).sum()) for k in range(1,5)},'5+':int((freq>=5).sum())}
+    return result
 
 def anomaly(df,p):
     s=daily(df,'value'); window=int(p.get('window_days',28)); threshold=float(p.get('threshold',3.5)); require(7<=window<=90 and math.isfinite(threshold) and 1<=threshold<=20,'Invalid window_days or threshold.'); require(len(s)>window,'Not enough history for rolling window.')
@@ -101,4 +149,4 @@ def anomaly(df,p):
             if abs(z)>=threshold: flags.append({'date':s.index[i].date().isoformat(),'value':current,'baseline':median,'robust_z':z,'reason':'threshold_exceeded'})
     return {'flag_count':len(flags),'flags':flags[-200:],'unscored_zero_mad_days':unscored,'window_days':window,'threshold':threshold,'assumption':'Trailing median/MAD baseline; no seasonal adjustment or multiple testing correction.'}
 
-HANDLERS={'reach':reach,'pacing':pacing,'attribution':attribution,'forecasting':forecast,'incrementality':incrementality,'anomaly-detection':anomaly}
+HANDLERS={'reach':reach,'pacing':pacing,'attribution':attribution,'forecasting':forecast,'reach-contribution':reach_contribution,'anomaly-detection':anomaly}

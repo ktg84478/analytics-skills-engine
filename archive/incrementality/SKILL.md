@@ -1,3 +1,5 @@
+# Archived — not executable through the active API or MCP registry
+
 ---
 name: incrementality
 description: Compare treatment and control at randomized unit grain with approximate normal 95% interval. Require at least 30 per arm and unique units. Never equate exposed versus unexposed observational comparisons with causal lift.

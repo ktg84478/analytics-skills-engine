@@ -31,7 +31,7 @@ gcloud run services add-iam-policy-binding analytics-skill-engine --project "$PR
 curl -fsS "$URL/v1/run" -H "Authorization: Bearer $(gcloud auth print-identity-token)" -H 'Content-Type: application/json' -d "{\"gcs_path\":\"gs://$BUCKET/analytics/reach.csv\",\"campaign_id\":\"100\",\"skill\":\"auto\"}"
 ```
 
-Expected: total reach 4; CTV reach 2; OLV reach 3; CTV→OLV incremental reach 2; other skills skipped because required columns are absent. API exposes `GET /v1/skills`, `GET /v1/skills/{name}`, `POST /v1/run`, `GET /healthz`, `/openapi.json`.
+Expected: total reach 4; CTV reach 2; OLV reach 3; CTV→OLV incremental reach 2; Shapley reach: CTV 1.5 and OLV 2.5 (total 4); other skills skipped because required columns are absent. API exposes `GET /v1/skills`, `GET /v1/skills/{name}`, `POST /v1/run`, `GET /healthz`, `/openapi.json`.
 
 ## Give it a GCS path
 
@@ -57,10 +57,16 @@ Return statuses: `ok`, `skipped` (missing columns), `invalid_input` (unusable va
 | pacing | date, spend | budget, start_date, end_date, as_of_date (required). Uniform daily budget, run rate. One currency, additive spend. |
 | attribution | conversion_id, channel, touch_timestamp, conversion_timestamp | model (linear or last_touch), lookback_days (30). One row per conversion-touch; include unmatched conversions only via a separate reconciliation source; input coverage does not capture conversions absent from file. |
 | forecasting | date, value | horizon_days (14). Seasonal naive vs last value, one-step holdout MAE; contiguous daily totals. |
-| incrementality | unit_id, group, outcome | randomized (false). One row per experimental unit, treatment/control. Approximate 95% interval; no causal claim without verified randomization. |
+| reach-contribution | hhid, channel | Exact Shapley reach allocation; shared/exclusive reach and redundancy; opt-in rows_are_impressions and include_spend for frequency and cost efficiency. |
 | anomaly-detection | date, value | window_days (28), threshold (3.5). Prior-window median/MAD; zero MAD separately flagged. |
 
-`*_pct_*` reach metrics are fractions, not numbers on a 0–100 scale. Forecasting and anomaly detection share the `value` mapping in one request; execute separately for different measures. Pacing requires a supplied budget and dates rather than guessing them. For real geo experiments, clustered, paired, or pre/post designs, add a proper experiment-specific estimator and uncertainty model rather than using this unit-level baseline.
+`*_pct_*` reach metrics are fractions, not numbers on a 0–100 scale. Forecasting and anomaly detection share the `value` mapping in one request; execute separately for different measures. Pacing requires a supplied budget and dates rather than guessing them. Causal incrementality is not available in the active skill registry or API: delivered exposure data alone cannot establish lift. The old estimator is retained in [archive/](archive/) for future experimental data.
+
+## Reach contribution from delivered data
+
+For each household reached across k distinct channels, each channel receives 1/k reach credit. Credits are exact Shapley values for the coverage game, independent of channel ordering, and sum to observed deduplicated reach. No treatment/control or conversion fields are required. See [skill instructions](skills/reach-contribution/SKILL.md). Frequency and spend efficiency are opt-in because row grain and additive spend must be confirmed. They describe observed delivery, not causal impact or future budget ROI.
+
+**Migration:** replace any incrementality calls with reach-contribution only for observed reach analysis; the meanings differ. Redeploy both REST and MCP services. If using a remote registry, regenerate it with `python export_registry.py > registry.json` and publish a new versioned object, then set `SKILL_REGISTRY_URI` to that object. Old registry bundles fail validation because the active skill names changed.
 
 ## Optional GCS skill registry
 
