@@ -10,6 +10,10 @@ A deployable Python/FastAPI Cloud Run service, six analytics skills, a GCS-backe
 
 These documents distinguish the implemented baseline from proposed production infrastructure and release targets.
 
+## Portable coding skill
+
+[Orchestrator, retrieval and lineage expert](.agents/skills/orchestrator-retrieval-lineage/README.md) is a separate, branch-aware coding skill for existing repositories. It discovers architecture, source-to-consumer lineage, metric contracts and code/data/config promotion before proposing changes. It is not part of the Cloud Run analytics runtime. Copy the skill into the target checkout; keep proprietary context there.
+
 ## Quick start
 
 ```bash
