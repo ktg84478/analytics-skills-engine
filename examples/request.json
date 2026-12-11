@@ -1,0 +1,1 @@
+{"gcs_path":"gs://YOUR_BUCKET/analytics/reach.csv","skill":"auto","campaign_id":"100","parameters":{"reach":{"baseline_channel":"CTV","comparison_channel":"OLV"}}}

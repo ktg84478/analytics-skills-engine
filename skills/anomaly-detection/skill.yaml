@@ -1,0 +1,9 @@
+name: anomaly-detection
+version: 1.0.0
+handler: anomaly-detection
+required_columns:
+- date
+- value
+parameters:
+  window_days: 28
+  threshold: 3.5

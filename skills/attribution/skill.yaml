@@ -1,0 +1,11 @@
+name: attribution
+version: 1.0.0
+handler: attribution
+required_columns:
+- conversion_id
+- channel
+- touch_timestamp
+- conversion_timestamp
+parameters:
+  model: linear
+  lookback_days: 30

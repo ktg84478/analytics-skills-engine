@@ -1,0 +1,9 @@
+name: reach
+version: 1.0.0
+handler: reach
+required_columns:
+- hhid
+- channel
+parameters:
+  baseline_channel: null
+  comparison_channel: null

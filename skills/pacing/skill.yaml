@@ -1,0 +1,11 @@
+name: pacing
+version: 1.0.0
+handler: pacing
+required_columns:
+- date
+- spend
+parameters:
+  budget: null
+  start_date: null
+  end_date: null
+  as_of_date: null

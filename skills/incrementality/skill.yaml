@@ -1,0 +1,9 @@
+name: incrementality
+version: 1.0.0
+handler: incrementality
+required_columns:
+- unit_id
+- group
+- outcome
+parameters:
+  randomized: false

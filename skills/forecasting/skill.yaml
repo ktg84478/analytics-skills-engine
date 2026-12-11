@@ -1,0 +1,8 @@
+name: forecasting
+version: 1.0.0
+handler: forecasting
+required_columns:
+- date
+- value
+parameters:
+  horizon_days: 14
