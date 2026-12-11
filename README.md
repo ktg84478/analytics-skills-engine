@@ -2,6 +2,14 @@
 
 A deployable Python/FastAPI Cloud Run service, six analytics skills, a GCS-backed data loader, optional versioned remote skill registry, and an agent adapter. This is a bounded research/analytics starter, not a production multi-tenant platform.
 
+## Product and engineering documentation
+
+- [Product requirements (PRD)](docs/PRD.md): user journeys, requirements, skill acceptance criteria and release gates.
+- [Infrastructure design](docs/INFRASTRUCTURE_DESIGN.md): GCP topology, IAM, deployment, observability, cost and scaling.
+- [Testing strategy](docs/TESTING_STRATEGY.md): mathematical validation, data/API contracts, agent evaluation, security, load and UAT.
+
+These documents distinguish the implemented baseline from proposed production infrastructure and release targets.
+
 ## Quick start
 
 ```bash
