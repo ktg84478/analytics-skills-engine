@@ -41,7 +41,7 @@ P0 is the internal, trusted-caller pilot; P1 is controlled production expansion.
 | FR-14 | P1 | Governed release workflow and Terraform-managed environments | Not implemented |
 | FR-15 | P1 | Explicit dataset manifests and scope metadata (flight, time zone, units, grain, currency, completeness) | Not implemented |
 
-Non-goals: causal conversion lift from delivered data; autonomous budget changes; raw household/identifier exports; arbitrary user-submitted Python or SQL; real-time bidding; guaranteed future media returns; general-purpose BI replacement. Causal incrementality is archived until a valid experimental design and outcomes are available.
+Non-goals: causal conversion lift from delivered data; autonomous budget changes; raw household/identifier exports; arbitrary user-submitted Python or SQL; real-time bidding; guaranteed future media returns; general-purpose BI replacement. The archived estimator stays disabled. Explicit randomized geo spend-increase experiments are scoped in [the geo PRD](geo-incrementality/PRD.md); delivered-only causal lift remains out of scope.
 
 ## 4. User journey and interaction contract
 
@@ -99,7 +99,7 @@ Proposed pilot KPIs: median time to first validated insight under 5 minutes for 
 
 ## 8. Roadmap and release gates
 
-- **Phase 0 — code baseline:** six active skills, shared interpretation context, REST/MCP, ADK adapter and mocked tests. Existing repository, not a verified deployment.
+- **Phase 0 — code baseline:** seven active skills, shared interpretation context, REST/MCP, ADK adapter and mocked tests. Existing repository, not a verified deployment.
 - **Phase 1 — internal pilot:** dev/staging deployment, GCS/Parquet smoke tests, IAM denial tests, Vertex narrative evaluation and operational dashboards. P0 gates must pass.
 - **Phase 2 — controlled scale:** Terraform, immutable release promotion, performance hardening, run lineage and cost budgets.
 - **Phase 3 — external clients:** OAuth gateway, entitlement policy, independent security review, connector integration and per-tenant audit. No external rollout before P1 security gates pass.

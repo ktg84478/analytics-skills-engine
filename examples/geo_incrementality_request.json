@@ -1,0 +1,20 @@
+{
+  "gcs_path": "gs://YOUR_APPROVED_BUCKET/experiment/geo_daily.parquet",
+  "skill": "geo-incrementality",
+  "parameters": {
+    "geo-incrementality": {
+      "mode": "measure",
+      "geo_day_grain_confirmed": false,
+      "independent_outcome_confirmed": false,
+      "randomization_confirmed": false,
+      "activation_validated": false,
+      "pretest_start": "2027-01-01",
+      "pretest_days": 28,
+      "test_days": 28,
+      "cooldown_days": 7,
+      "outcome_kind": "conversions",
+      "seed": 42,
+      "resamples": 500
+    }
+  }
+}

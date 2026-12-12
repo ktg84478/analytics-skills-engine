@@ -119,7 +119,7 @@ def test_mock_gcs_and_http(monkeypatch):
         def list_blobs(self,*args,**kwargs): return [Blob()]
     df,meta=load_gcs('gs://test/data/',Client()); assert df.hhid.iloc[0]=='001' and meta['rows']==2
     monkeypatch.setattr('engine.service.load_gcs',lambda _: (df,meta))
-    client=TestClient(app); assert len(client.get('/v1/skills').json())==6
+    client=TestClient(app); assert len(client.get('/v1/skills').json())==7
     assert client.post('/v1/run',json={'gcs_path':'gs://test/data/'}).json()['results']['reach']['status']=='ok'
 
 def test_registry_contracts():

@@ -149,4 +149,6 @@ def anomaly(df,p):
             if abs(z)>=threshold: flags.append({'date':s.index[i].date().isoformat(),'value':current,'baseline':median,'robust_z':z,'reason':'threshold_exceeded'})
     return {'flag_count':len(flags),'flags':flags[-200:],'unscored_zero_mad_days':unscored,'window_days':window,'threshold':threshold,'assumption':'Trailing median/MAD baseline; no seasonal adjustment or multiple testing correction.'}
 
-HANDLERS={'reach':reach,'pacing':pacing,'attribution':attribution,'forecasting':forecast,'reach-contribution':reach_contribution,'anomaly-detection':anomaly}
+from .geo_incrementality import geo_incrementality
+
+HANDLERS={'geo-incrementality':geo_incrementality,'reach':reach,'pacing':pacing,'attribution':attribution,'forecasting':forecast,'reach-contribution':reach_contribution,'anomaly-detection':anomaly}
