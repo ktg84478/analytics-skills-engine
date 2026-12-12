@@ -22,40 +22,73 @@ def skill(name:str):
     if item is None: raise HTTPException(404,'Unknown skill')
     return item
 
-def execute(req, df, provenance):
-    registry=catalog()
-    if req.skill!='auto' and req.skill not in registry: raise HTTPException(422,'Unknown skill')
-    if set(req.parameters)-set(registry): raise HTTPException(422,'Unknown skill in parameters')
-    valid_columns=set().union(*(set(x['required_columns']) for x in registry.values()),{'campaign_id'})
-    if set(req.columns)-valid_columns: raise HTTPException(422,'Unknown canonical column mapping')
-    # Mapping convention: canonical field -> input field. Construct explicitly, allowing one source field for multiple metrics.
-    canonical=pd.DataFrame(index=df.index)
-    for k in valid_columns:
-        source=req.columns.get(k,k)
-        if source in df.columns: canonical[k]=df[source]
+def _scope_rows(req: RunRequest, df: pd.DataFrame, registry: dict) -> pd.DataFrame:
+    valid_columns = {'campaign_id'}
+    for metadata in registry.values():
+        valid_columns.update(metadata['required_columns'])
+    if set(req.columns) - valid_columns:
+        raise HTTPException(422, 'Unknown canonical column mapping')
+
+    # One source field can populate multiple canonical columns.
+    canonical = pd.DataFrame(index=df.index)
+    for column in valid_columns:
+        source = req.columns.get(column, column)
+        if source in df.columns:
+            canonical[column] = df[source]
     if req.campaign_id is not None:
-        if 'campaign_id' not in canonical: raise HTTPException(422,'Campaign filter requires campaign_id column')
-        canonical=canonical[canonical.campaign_id.astype('string')==str(req.campaign_id)]
-    if canonical.empty: raise HTTPException(422,'No input rows match the requested scope')
-    results={}
-    for name in registry if req.skill=='auto' else [req.skill]:
-        meta=registry[name]; missing=sorted(set(meta['required_columns'])-set(canonical.columns))
-        if missing:
-            results[name]={'status':'skipped','missing_columns':missing}; continue
-        supplied=req.parameters.get(name,{})
-        defaults=meta['parameters']
-        if name=='reach': defaults={'baseline_channel':None,'comparison_channel':None}
-        unknown=set(supplied)-set(defaults)
-        if unknown:
-            results[name]={'status':'invalid_input','reason':f'Unknown parameters: {sorted(unknown)}'}; continue
-        try:
-            params={**defaults,**supplied}
-            metrics=HANDLERS[name](canonical,params)
-            json.dumps(metrics,allow_nan=False)
-            results[name]={'status':'ok','version':meta['version'],'metrics':metrics}
-        except (SkillError,ValueError,TypeError,OverflowError) as e:
-            results[name]={'status':'invalid_input','reason':str(e)[:300]}
-    return {'gcs_path':req.gcs_path,'campaign_id':req.campaign_id,'source':provenance,'scoped_rows':len(canonical),'results':results, 'interpretation_context':build_context(results,scoped_rows=len(canonical),campaign_id=req.campaign_id,columns=req.columns,parameters=req.parameters)}
+        if 'campaign_id' not in canonical:
+            raise HTTPException(422, 'Campaign filter requires campaign_id column')
+        canonical = canonical[canonical.campaign_id.astype('string') == str(req.campaign_id)]
+    if canonical.empty:
+        raise HTTPException(422, 'No input rows match the requested scope')
+    return canonical
+
+
+def _execute_skill(name: str, metadata: dict, df: pd.DataFrame, supplied: dict) -> dict:
+    missing = sorted(set(metadata['required_columns']) - set(df.columns))
+    if missing:
+        return {'status': 'skipped', 'missing_columns': missing}
+
+    defaults = metadata['parameters']
+    if name == 'reach':
+        defaults = {'baseline_channel': None, 'comparison_channel': None}
+    unknown = set(supplied) - set(defaults)
+    if unknown:
+        return {'status': 'invalid_input', 'reason': f'Unknown parameters: {sorted(unknown)}'}
+
+    try:
+        metrics = HANDLERS[name](df, {**defaults, **supplied})
+        json.dumps(metrics, allow_nan=False)
+    except (SkillError, ValueError, TypeError, OverflowError) as exc:
+        return {'status': 'invalid_input', 'reason': str(exc)[:300]}
+    return {'status': 'ok', 'version': metadata['version'], 'metrics': metrics}
+
+
+def execute(req: RunRequest, df: pd.DataFrame, provenance: dict) -> dict:
+    registry = catalog()
+    if req.skill != 'auto' and req.skill not in registry:
+        raise HTTPException(422, 'Unknown skill')
+    if set(req.parameters) - set(registry):
+        raise HTTPException(422, 'Unknown skill in parameters')
+
+    canonical = _scope_rows(req, df, registry)
+    scoped_rows = len(canonical)
+    names = registry if req.skill == 'auto' else [req.skill]
+    results = {
+        name: _execute_skill(name, registry[name], canonical, req.parameters.get(name, {}))
+        for name in names
+    }
+    return {
+        'gcs_path': req.gcs_path,
+        'campaign_id': req.campaign_id,
+        'source': provenance,
+        'scoped_rows': scoped_rows,
+        'results': results,
+        'interpretation_context': build_context(
+            results, scoped_rows=scoped_rows, campaign_id=req.campaign_id,
+            columns=req.columns, parameters=req.parameters,
+        ),
+    }
 
 @app.post('/v1/run',operation_id='run_analytics')
 def run(req:RunRequest):
