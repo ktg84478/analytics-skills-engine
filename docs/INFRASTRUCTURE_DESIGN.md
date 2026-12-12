@@ -38,7 +38,7 @@ Dashed paths are proposed/future; observability and agent hosting require provis
 |---|---|---|
 | Cloud Run REST analytics-skill-engine | /healthz, /v1/skills, /v1/run | Docker and deploy.sh present; deploy unverified |
 | Cloud Run MCP analytics-skill-mcp | Streamable HTTP /mcp; tool discovery/execution | Adapter present; transport/live auth unverified |
-| Shared runtime | Registry, GCS loader, six Python handlers and interpretation | Implemented; new CI results unverified |
+| Shared runtime | Registry, GCS loader, seven Python handlers and interpretation | Implemented; new CI results unverified |
 | Vertex AI + ADK | Skill discovery, orchestration, seven-section narrative | Agent adapter present; hosting/model calls unverified |
 | GCS data | CSV/Parquet input with generation preconditions | Loader implemented; actual buckets TBD |
 | GCS registry | Trusted JSON instructions, five-minute cache | Optional implementation; actual bucket TBD |

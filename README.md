@@ -1,6 +1,6 @@
 # Analytics Skill Engine
 
-A deployable Python/FastAPI Cloud Run service, six analytics skills, a GCS-backed data loader, optional versioned remote skill registry, and an agent adapter. This is a bounded research/analytics starter, not a production multi-tenant platform.
+A deployable Python/FastAPI Cloud Run service, seven analytics skills, a GCS-backed data loader, optional versioned remote skill registry, and an agent adapter. This is a bounded research/analytics starter, not a production multi-tenant platform.
 
 ## Product and engineering documentation
 
@@ -69,10 +69,11 @@ Return statuses: `ok`, `skipped` (missing columns), `invalid_input` (unusable va
 | pacing | date, spend | budget, start_date, end_date, as_of_date (required). Uniform daily budget, run rate. One currency, additive spend. |
 | attribution | conversion_id, channel, touch_timestamp, conversion_timestamp | model (linear or last_touch), lookback_days (30). One row per conversion-touch; include unmatched conversions only via a separate reconciliation source; input coverage does not capture conversions absent from file. |
 | forecasting | date, value | horizon_days (14). Seasonal naive vs last value, one-step holdout MAE; contiguous daily totals. |
+| geo-incrementality | date, geo_id, geo_group, geo_block, spend, geo_outcome | Explicit plan or measure mode for randomized geo spend increases; independent advertiser outcomes; no unexposed holdout required. |
 | reach-contribution | hhid, channel | Exact Shapley reach allocation; shared/exclusive reach and redundancy; opt-in rows_are_impressions and include_spend for frequency and cost efficiency. |
 | anomaly-detection | date, value | window_days (28), threshold (3.5). Prior-window median/MAD; zero MAD separately flagged. |
 
-`*_pct_*` reach metrics are fractions, not numbers on a 0–100 scale. Forecasting and anomaly detection share the `value` mapping in one request; execute separately for different measures. Pacing requires a supplied budget and dates rather than guessing them. Causal incrementality is not available in the active skill registry or API: delivered exposure data alone cannot establish lift. The old estimator is retained in [archive/](archive/) for future experimental data.
+`*_pct_*` reach metrics are fractions, not numbers on a 0–100 scale. Forecasting and anomaly detection share the `value` mapping in one request; execute separately for different measures. Pacing requires a supplied budget and dates rather than guessing them. Delivered exposure data alone cannot establish causal lift. The old incrementality estimator remains archived. The explicit geo-incrementality skill supports randomized paired geographic spend increases with independent advertiser outcomes and documented activation.
 
 ## Reach contribution from delivered data
 
@@ -120,3 +121,6 @@ Deploy the same execution engine as a private Streamable HTTP MCP service using 
 ## Analytical storytelling
 
 Every run returns an additive `interpretation_context` evidence pack with seven narrative sections, evidence paths, derived reach efficiency (when spend is enabled), conditional actions, limitations, skipped skills and cross-skill scope checks. The [storytelling contract](skills/STORYTELLING.md) guides Vertex/ADK and other MCP clients. The agent generates the narrative; the REST/MCP engine itself does not invoke an LLM. Publish a refreshed remote registry if configured so clients receive the latest per-skill instructions.
+
+## Geo budget experiments (research MVP)
+See [methodology](docs/geo-incrementality/METHODOLOGY.md), [activation strategy](docs/geo-incrementality/ACTIVATION_STRATEGY.md), [PRD](docs/geo-incrementality/PRD.md), [skill](skills/geo-incrementality/SKILL.md) and [request example](examples/geo_incrementality_request.json). Explicit selection is required; auto skips the skill. Re-export and publish the remote registry before deploying because the executable catalog has changed. Confirm design and outcome provenance manually. Research MVP pending statistical calibration and pilot.

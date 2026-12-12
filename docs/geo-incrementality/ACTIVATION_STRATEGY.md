@@ -1,0 +1,21 @@
+# Activation playbook: always-on geo spend test
+
+## Business question
+What incremental conversions or revenue does a controlled increase in media spend generate above business-as-usual? This is not a traditional no-ad holdout.
+
+## 1. Feasibility and planning (measurement + advertiser)
+Agree KPI, conversion lag, geography, common currency, minimum business-relevant response per dollar, budget cap, and data availability. Obtain total advertiser outcomes for all eligible markets, independent of ad exposure. Start with >=20 eligible geos; increase count based on noise, power and inventory. Exclude overlapping, highly contaminated or unusable geos BEFORE randomization; document exclusions. Use historical geo-day data, plan mode and placebo noise to compare candidate duration/increase scenarios, and have a statistician approve power and balance. Example starting scenario (not universal): 28 days baseline, 28 days treatment, 7 days cooldown, +25% treatment spend, 50/50 matched pairs. Freeze seed, assignment, experiment dates, KPI, budget, thresholds, approvals and source object generations before launch.
+
+## 2. DSP trafficking (activation owner)
+Keep the existing baseline campaign across both arms. Configure nonoverlapping geo-targeted control and treatment baseline line items if the platform cannot isolate spend by DMA. Set separate budgets/pacing pools so treatment cannot steal control spend. Use the same creative, audience, bidding strategy, frequency policy, placements, channel mix and inventory eligibility unless the deliberate treatment is a bundled policy. Add a treatment-only incremental line item or raise treatment budgets, using the manifest geo inclusion list and exclusions; do not change control budgets. Confirm geo targeting and independent pacing. Validate total campaign budget, inventory capacity, expected delivery and no overlapping duplicate allocation. Activation is a human-approved action, not an engine side effect.
+
+Illustration: both arms spend $100k/week at baseline. Treatment increases to $125k/week for four weeks, control remains $100k/week. Incremental planned budget is $100k. Both return to $100k/week after the test. Actual spend differential is estimated relative to the control-derived counterfactual, not assumed equal to planned budget.
+
+## 3. Operational monitoring (daily)
+Compare observed spend, impressions, household reach/frequency and CPM by geo against planned budgets. Inspect RTB geo vs residential geo where available, DMA leakage, cross-market households, control drift, bid/pacing changes and missing outcome rows. Use prespecified tolerances approved with the advertiser (example: flag control spend deviation >10%, treatment delivery <80% of planned increment, leakage >5%; thresholds are illustrative, not statistical guarantees). Pause for safety/budget or data failure per plan; log changes without altering assignment or opportunistically reallocating control spend. Do not inspect outcome lift for early stopping unless a sequential design was approved.
+
+## 4. Cooldown and readout
+Return treatment spend to ordinary level; preserve baseline campaigns. Wait for agreed outcome lag and reporting completeness; verify cooldown compliance. Export a frozen complete geo-day panel and assignment manifest. Activation owner confirms randomization and compliance; advertiser confirms independent outcomes. Measurement owner runs explicit measure mode and reviews model, interval, assignment randomization p-value, nonpositive treatment geos, leakage and sensitivity. No significant or causal claim if validity gates fail. Readout distinguishes attributed KPIs from incremental outcomes. Scale only within tested range and when uncertainty and economics support it; otherwise retest.
+
+## Ownership and approval
+GTM/advertiser: KPI, budget, business threshold and signed design. Measurement: design, power, analysis, interpretation. Activation: trafficking, pacing isolation, daily QA, change log and rollback. Data engineering: independent outcome ingestion, geo mapping and completeness. Product: reporting experience and evidence. Security/privacy: aggregate geo-only outcomes, approved access and retention. No raw customer IDs needed.

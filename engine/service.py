@@ -75,7 +75,9 @@ def execute(req: RunRequest, df: pd.DataFrame, provenance: dict) -> dict:
     scoped_rows = len(canonical)
     names = registry if req.skill == 'auto' else [req.skill]
     results = {
-        name: _execute_skill(name, registry[name], canonical, req.parameters.get(name, {}))
+        name: ({'status': 'skipped', 'reason': 'Geo experiments require explicit skill selection.'}
+               if req.skill == 'auto' and name == 'geo-incrementality' else
+               _execute_skill(name, registry[name], canonical, req.parameters.get(name, {})))
         for name in names
     }
     return {

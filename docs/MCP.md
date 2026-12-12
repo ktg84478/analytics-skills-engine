@@ -1,6 +1,6 @@
 # Remote MCP integration
 
-Deploy a private, stateless Streamable HTTP MCP service alongside the REST API. Both use the same bounded GCS ingestion and six registered Python analytical handlers. Vertex AI / ADK can use the original REST adapter or an authenticated MCP client. The MCP transport itself does not call a model.
+Deploy a private, stateless Streamable HTTP MCP service alongside the REST API. Both use the same bounded GCS ingestion and seven registered Python analytical handlers. Vertex AI / ADK can use the original REST adapter or an authenticated MCP client. The MCP transport itself does not call a model.
 
 ```bash
 # Set the same PROJECT_ID, REGION, SERVICE_ACCOUNT and ALLOWED_GCS_PREFIXES
@@ -24,3 +24,5 @@ Run `python -m pytest -q`. The transport smoke test requires `pip install -r req
 ## Narrative synthesis
 
 Discover the skill instructions before execution. `execute_skill` and `analyze_dataset` include `interpretation_context` in their response. Use its seven-section contract, evidence paths and scope checks plus the returned metrics to synthesize a business narrative in the client. The MCP server does not make a Vertex model call. If no skills succeed, report blockers rather than recommendations.
+
+Geo experiments require explicit execute_skill selection and documented parameters; see [geo PRD](geo-incrementality/PRD.md). Auto skips geo experiments.

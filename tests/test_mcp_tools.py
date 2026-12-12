@@ -5,7 +5,7 @@ from engine.source import SourceError
 
 
 def test_discovery():
-    assert len(mcp_tools.discover_skills()['skills']) == 6
+    assert len(mcp_tools.discover_skills()['skills']) == 7
     assert mcp_tools.get_skill('reach')['name'] == 'reach'
     assert mcp_tools.get_skill('reach-contribution')['name'] == 'reach-contribution'
     with pytest.raises(ValueError, match='Unknown skill'):

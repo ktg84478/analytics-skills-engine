@@ -1,0 +1,24 @@
+name: geo-incrementality
+version: 1.0.0
+handler: geo-incrementality
+required_columns:
+- date
+- geo_id
+- geo_group
+- geo_block
+- spend
+- geo_outcome
+parameters:
+  mode: measure
+  geo_day_grain_confirmed: false
+  independent_outcome_confirmed: false
+  randomization_confirmed: false
+  activation_validated: false
+  pretest_start: null
+  pretest_days: 28
+  test_days: 28
+  cooldown_days: 7
+  spend_increase_fraction: 0.25
+  outcome_kind: conversions
+  seed: 42
+  resamples: 500
