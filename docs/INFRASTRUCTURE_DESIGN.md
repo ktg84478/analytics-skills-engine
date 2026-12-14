@@ -45,7 +45,7 @@ Dashed paths are proposed/future; observability and agent hosting require provis
 | Artifact Registry / Cloud Build | Store/build deployable image | Source deployment script present; immutable promotion proposed |
 | Cloud Logging / Monitoring | Request/error/latency/cost signals | Platform basics expected; custom metrics/dashboard proposed |
 | Secret Manager | OAuth provider secrets, if required | Future gateway only; no static service account keys |
-| Terraform / WIF | Environment provisioning, keyless GitHub deployments | Proposed, no IaC or CD workflow today |
+| Terraform / WIF | Environment provisioning, keyless GitHub deployments | [Manual GitHub Actions release](CI_CD.md) from `main` after CI passes. Terraform provisioning and immutable image promotion remain proposed. |
 | Firestore / Cloud Run Jobs | Run status, lineage and long computations | Future; not deployed |
 
 ## 3. Environment topology

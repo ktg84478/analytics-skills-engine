@@ -1,0 +1,76 @@
+name: Deploy to Cloud Run
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: GitHub environment with Cloud Run settings
+        type: environment
+        required: true
+      service:
+        description: Cloud Run service to deploy
+        type: choice
+        options: [rest, mcp, both]
+        default: rest
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy ${{ inputs.service }} to ${{ inputs.environment }}
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: cloud-run-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare deployment source
+        run: |
+          source_dir="$RUNNER_TEMP/analytics-skill-engine"
+          mkdir -p "$source_dir"
+          git archive HEAD | tar -x -C "$source_dir"
+        shell: bash
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Set up Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Deploy selected Cloud Run services
+        working-directory: ${{ runner.temp }}/analytics-skill-engine
+        env:
+          SERVICE_SELECTION: ${{ inputs.service }}
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          REGION: ${{ vars.GCP_REGION }}
+          SERVICE_ACCOUNT: ${{ vars.CLOUD_RUN_RUNTIME_SERVICE_ACCOUNT }}
+          ALLOWED_GCS_PREFIXES: ${{ secrets.ALLOWED_GCS_PREFIXES }}
+          SKILL_REGISTRY_URI: ${{ secrets.SKILL_REGISTRY_URI }}
+        run: |
+          case "$SERVICE_SELECTION" in
+            rest|mcp) SERVICE_MODE="$SERVICE_SELECTION" ./deploy.sh ;;
+            both)
+              SERVICE_MODE=rest ./deploy.sh
+              SERVICE_MODE=mcp ./deploy.sh
+              ;;
+            *) echo "Unsupported Cloud Run service selection" >&2; exit 1 ;;
+          esac
+        shell: bash
