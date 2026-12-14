@@ -34,6 +34,8 @@ gcloud storage cp examples/reach.csv "gs://$BUCKET/analytics/reach.csv"
 
 The deployer requires Cloud Run deployment/build permissions and permission to act as the runtime account. If the service account already exists, skip its creation. Grant the build identity the necessary source deployment permissions for your organization. The bucket grant above covers the entire bucket; for sensitive data use a dedicated bucket or enforce narrower access with managed folders and appropriate IAM. The application prefix allowlist is an additional restriction, not a replacement for IAM.
 
+For repeatable releases from GitHub Actions, see [CI/CD and Cloud Run setup](docs/CI_CD.md).
+
 ```bash
 URL=$(gcloud run services describe analytics-skill-engine --project "$PROJECT_ID" --region "$REGION" --format='value(status.url)')
 # Grant the caller (user or agent service account) roles/run.invoker on this service.
